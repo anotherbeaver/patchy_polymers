@@ -2,7 +2,7 @@
 print "Starting in.polymers"
 
 suffix omp
-package omp 4
+package omp 2
 
 # simulation format parameters
 units lj    #  Lennard-Jones units, essentially unitless
@@ -59,7 +59,7 @@ special_bonds fene # no interactions between adjacent atoms, but excluded volume
 # create atoms
 print "N_beads = ${N_beads}  N_chains = ${N_chains} random_seed = ${random_seed}"
 molecule polymer ${molecule_file}
-create_atoms 0 random ${N_chains} 12345 box mol polymer ${random_seed}
+create_atoms 0 random ${N_chains} ${random_seed} box mol polymer ${random_seed}
 
 # group definitions
 group monomer type 1
@@ -101,32 +101,31 @@ pair_coeff 2 2 0.0
 # fix soft all adapt 1 pair soft a * * v_prefactor
 
 # start temp is 0.2 for barostatting run
-
-fix 1 all langevin 0.2 0.2 0.5 ${random_seed} # Langevin thermostat, temp 0.2, damping parameter $(200.0*dt), random seed 12345
-fix 2 all nve # NVE ensemble for production run, but use Langevin thermostat
-fix damp all momentum 50 linear 1 1 1 # zero out momentum every 50 steps to prevent drifting
+fix 1 all langevin 0.1 0.1 200.0 ${random_seed} # Langevin thermostat, temp 0.2s, damping parameter $(200.0*dt), random seed 12345
+fix 2 all nve/omp # NVE ensemble for production run, but use Langevin thermostat
+fix damp all momentum 500 linear 1 1 1 # zero out momentum every 50 steps to prevent drifting
 timestep 0.001
 thermo 100
 
 # run soft w/ 4.0
-run 200000
+run 100000
 
 # run soft w/ 20.0
 pair_coeff 1 1 20.0
 pair_coeff 1 2 0.0
 pair_coeff 2 2 0.0 
-run 200000
+run 100000
 
 # run soft w/ 100.0
 pair_coeff 1 1 100.0
 pair_coeff 1 2 0.0
 pair_coeff 2 2 0.0 
-run 200000
+run 100000
 
 pair_style hybrid/overlay soft/omp 1.12246 lj/cut/omp 1.12246205
 pair_coeff * * soft/omp 0.0
 pair_coeff 1 1 lj/cut/omp 0.05 1.0  # WCA between backbone beads
-run 500000
+run 300000
 
 unfix damp
 
@@ -167,7 +166,7 @@ fix 2 all nve/omp # NVE ensemble for production run, but use Langevin thermostat
 
 # initial setup
 thermo 100
-run 500000
+run 300000
 
 bond_style hybrid fene/omp harmonic/omp
 bond_coeff 1 fene/omp 30.0 1.5 1.0 1.0 # k, r0, epsilon, sigma for FENE bonds between backbone beads

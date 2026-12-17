@@ -19,7 +19,7 @@ mkdir -p "$LOGDIR" "$DATADIR" "$DUMPSDIR" "$AUTOCORRDIR" "$PRESSDIR" "$RESTARTSD
 N_list=(31)
 N_beads_list=(24800)
 patch_spacing_list=(5)
-patch_strength_list=(0)
+patch_strength_list=(0 50 80 100 130 150 )
 random_seed_list=(12345)
 
 # -----------------------------
@@ -34,7 +34,7 @@ for index in "${!patch_strength_list[@]}"; do
 
   echo "Running Tg: N=${N}, N_beads=${N_beads}, patch_spacing=${patch_spacing}, patch_strength=${patch_strength}, random_seed=${random_seed}"
 
-  export OMP_NUM_THREADS=4
+  export OMP_NUM_THREADS=2
   export OMP_PROC_BIND=close
 
   python3 generate_molecule.py \
@@ -42,7 +42,7 @@ for index in "${!patch_strength_list[@]}"; do
     --patch_spacing ${patch_spacing} \
     --backbone_to_patch 0.25
 
-  mpirun -n 8 ${LAMMPS} -in "${INPUTEQ}" \
+  mpirun -n 12 ${LAMMPS} -in "${INPUTEQ}" \
     -sf omp \
     -pk omp ${OMP_NUM_THREADS} \
     -var chain_length "${N}" \
@@ -51,7 +51,7 @@ for index in "${!patch_strength_list[@]}"; do
     -var patch_gauss_A_strength "${patch_strength}" \
     -var random_seed "${random_seed}"
 
-  mpirun -n 8 ${LAMMPS} -in "${INPUTPROD}" \
+  mpirun -n 12 ${LAMMPS} -in "${INPUTPROD}" \
     -sf omp \
     -pk omp ${OMP_NUM_THREADS} \
     -var chain_length "${N}" \
